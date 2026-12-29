@@ -5,99 +5,100 @@
 
 declare(strict_types=1);
 
-require_once 'StudentRecord.php';
+class StudentRecord
+{
+    private array $scores = [];
 
-try {
+    public function __construct(
+        public readonly string $studentId,
+        private string $name
+    ) {
+        if (!preg_match('/^[0-9]{8}$/', $studentId)) {
+            throw new InvalidArgumentException(
+                "Student ID must contain exactly 8 digits."
+            );
+        }
 
-    // Create a student record
-    $student = new StudentRecord("12345678", "Perez Tsakele");
-
-    echo "STUDENT ACADEMIC RECORD\n";
-    echo "-----------------------\n";
-
-    echo "Student ID: " . $student->studentId . "\n";
-    echo "Student Name: " . $student->getName() . "\n\n";
-
-
-    // Adding valid scores
-    echo "ADDING VALID SCORES\n";
-
-    var_dump($student->addScore("DCIT 201", 85.0));
-    var_dump($student->addScore("DCIT 203", 76.0));
-    var_dump($student->addScore("MATH 121", 68.0));
-
-    echo "\n";
-
-
-    // Testing invalid scores
-    echo "TESTING INVALID SCORES\n";
-
-    echo "Score above 100: ";
-    var_dump($student->addScore("DCIT 205", 110.0));
-
-    echo "Duplicate course: ";
-    var_dump($student->addScore("DCIT 201", 90.0));
-
-    echo "Bad course code: ";
-    var_dump($student->addScore("dcit201", 80.0));
-
-    echo "\n";
-
-
-    // Display course count and average
-    echo "ACADEMIC SUMMARY\n";
-
-    echo "Total Courses: " . $student->getCourseCount() . "\n";
-
-    echo "Average Score: " . $student->getAverage() . "\n\n";
-
-
-    // Display grades
-    echo "COURSE GRADES\n";
-
-    echo "DCIT 201: " . $student->getGrade("DCIT 201") . "\n";
-    echo "DCIT 203: " . $student->getGrade("DCIT 203") . "\n";
-    echo "MATH 121: " . $student->getGrade("MATH 121") . "\n";
-
-    echo "DCIT 209: " . $student->getGrade("DCIT 209") . "\n\n";
-
-
-    // Testing empty name
-    echo "TESTING EMPTY NAME\n";
-
-    try {
-        $student->setName("   ");
-    } catch (InvalidArgumentException $e) {
-        echo "Error: " . $e->getMessage() . "\n";
+        $this->setName($name);
     }
 
-    echo "\n";
+    public function setName(string $name): void
+    {
+        $name = trim($name);
 
+        if ($name === '') {
+            throw new InvalidArgumentException(
+                "Name cannot be empty."
+            );
+        }
 
-    // Testing access to private scores
-    echo "TESTING PRIVATE SCORES\n";
-
-    try {
-        var_dump($student->scores);
-    } catch (Error $e) {
-        echo "Error: Cannot access private scores from outside the class.\n";
+        $this->name = $name;
     }
 
-    echo "\n";
-
-
-    // Testing readonly student ID
-    echo "TESTING READONLY STUDENT ID\n";
-
-    try {
-        $student->studentId = "87654321";
-    } catch (Error $e) {
-        echo "Error: Cannot modify a readonly student ID.\n";
+    public function getName(): string
+    {
+        return $this->name;
     }
 
-} catch (InvalidArgumentException $e) {
+    public function addScore(string $courseCode, float $score): bool
+    {
+        if (!preg_match('/^[A-Z]{4} [0-9]{3}$/', $courseCode)) {
+            return false;
+        }
 
-    echo "Error: " . $e->getMessage();
+        if ($score < 0 || $score > 100) {
+            return false;
+        }
 
+        if (array_key_exists($courseCode, $this->scores)) {
+            return false;
+        }
+
+        $this->scores[$courseCode] = $score;
+
+        return true;
+    }
+
+    public function getScore(string $courseCode): ?float
+    {
+        return $this->scores[$courseCode] ?? null;
+    }
+
+    public function getCourseCount(): int
+    {
+        return count($this->scores);
+    }
+
+    public function getAverage(): float
+    {
+        if (count($this->scores) === 0) {
+            return 0;
+        }
+
+        return round(
+            array_sum($this->scores) / count($this->scores),
+            2
+        );
+    }
+
+    public function getGrade(string $courseCode): string
+    {
+        if (!isset($this->scores[$courseCode])) {
+            return "N/A";
+        }
+
+        $score = $this->scores[$courseCode];
+
+        return match (true) {
+            $score >= 80 => "A",
+            $score >= 75 => "B+",
+            $score >= 70 => "B",
+            $score >= 65 => "C+",
+            $score >= 60 => "C",
+            $score >= 55 => "D+",
+            $score >= 50 => "D",
+            $score >= 45 => "E",
+            default => "F"
+        };
+    }
 }
-?>
